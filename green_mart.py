@@ -5,9 +5,10 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import streamlit.components.v1 as components
 
 # ============================================================
-# PAGE CONFIG
+# 1. PAGE CONFIG
 # ============================================================
 
 st.set_page_config(
@@ -16,7 +17,7 @@ st.set_page_config(
 )
 
 # ============================================================
-# DARK THEME - ORIGINAL DESIGN
+# 2. ORIGINAL DESIGN - CSS
 # ============================================================
 
 st.markdown("""
@@ -53,7 +54,7 @@ div.stDownloadButton > button:hover {
 """, unsafe_allow_html=True)
 
 # ============================================================
-# LOAD IMAGE - LOGO
+# 3. LOAD IMAGE - LOGO
 # ============================================================
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -64,35 +65,53 @@ def get_base64(img_path):
     with open(img_path, "rb") as f:
         return base64.b64encode(f.read()).decode()
 
+# HTML HEADER FIX
 if os.path.exists(logo_path):
+
     img_base64 = get_base64(logo_path)
 
-    st.markdown(f"""
-    <div style="
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        gap:15px;
-    ">
-        <img src="data:image/png;base64,{img_base64}" width="80">
+    components.html(
+        f"""
+        <div style="
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:15px;
+            width:100%;
+            padding:10px;
+        ">
+            <img
+                src="data:image/png;base64,{img_base64}"
+                style="width:80px;height:auto;"
+            />
 
-        <h1 style="color:#F5F5F5; margin:0;">
-            GREEN MART super market
-        </h1>
-    </div>
-    """, unsafe_allow_html=True)
+            <h1 style="
+                color:#F5F5F5;
+                margin:0;
+                font-size:32px;
+                font-weight:bold;
+                font-family:Arial,sans-serif;
+            ">
+                GREEN MART super market
+            </h1>
+        </div>
+        """,
+        height=110
+    )
 
 else:
+
     st.markdown("""
-    <div style="text-align:center;">
-        <h1 style="color:#F5F5F5;">
-            GREEN MART super market
-        </h1>
-    </div>
+    <h1 style="
+        color:#F5F5F5;
+        text-align:center;
+    ">
+        GREEN MART super market
+    </h1>
     """, unsafe_allow_html=True)
 
 # ============================================================
-# LOAD CSV
+# 4. LOAD CSV
 # ============================================================
 
 csv_path = os.path.join(BASE_DIR, "supermarket_sales.csv")
@@ -117,7 +136,7 @@ else:
     data = pd.read_csv(uploaded_file)
 
 # ============================================================
-# DATA VALIDATION
+# 5. DATA VALIDATION
 # ============================================================
 
 required_cols = [
@@ -141,19 +160,14 @@ if missing_cols:
     st.stop()
 
 # ============================================================
-# DATA PREPARATION
+# 6. DATA PREPARATION
 # ============================================================
 
-# Convert Date column
 data["Date"] = pd.to_datetime(
     data["Date"],
     errors="coerce"
 )
 
-# Remove rows with invalid dates
-data = data.dropna(subset=["Date"]).copy()
-
-# Convert numeric columns
 data["Total"] = pd.to_numeric(
     data["Total"],
     errors="coerce"
@@ -169,20 +183,18 @@ data["Rating"] = pd.to_numeric(
     errors="coerce"
 )
 
-# Remove rows without sales or quantity
 data = data.dropna(
-    subset=["Total", "Quantity"]
+    subset=["Date", "Total", "Quantity"]
 ).copy()
 
-# Create month column
 data["month"] = data["Date"].dt.to_period("M").astype(str)
 
 if data.empty:
-    st.error("No valid data available in the CSV file.")
+    st.error("No valid data available in CSV.")
     st.stop()
 
 # ============================================================
-# TOP FILTERS
+# 7. TOP FILTERS
 # ============================================================
 
 st.header("Filters")
@@ -193,18 +205,22 @@ with col1:
 
     city = st.selectbox(
         "Select City",
-        ["All"] + sorted(data["City"].dropna().unique().tolist())
+        ["All"] + sorted(
+            data["City"].dropna().unique().tolist()
+        )
     )
 
 with col2:
 
     product = st.selectbox(
         "Select Product",
-        ["All"] + sorted(data["Product line"].dropna().unique().tolist())
+        ["All"] + sorted(
+            data["Product line"].dropna().unique().tolist()
+        )
     )
 
 # ============================================================
-# FILTER DATA
+# 8. FILTER DATA
 # ============================================================
 
 filtered = data.copy()
@@ -213,10 +229,12 @@ if city != "All":
     filtered = filtered[filtered["City"] == city]
 
 if product != "All":
-    filtered = filtered[filtered["Product line"] == product]
+    filtered = filtered[
+        filtered["Product line"] == product
+    ]
 
 # ============================================================
-# KPI CARDS
+# 9. KPI CARDS
 # ============================================================
 
 def gradient_kpi(title, value, gradient):
@@ -261,6 +279,7 @@ with kpi2:
     )
 
 with kpi3:
+
     rating_value = (
         f"{avg_rating:.2f}"
         if pd.notna(avg_rating)
@@ -281,7 +300,7 @@ with kpi4:
     )
 
 # ============================================================
-# GAUGE FUNCTION
+# 10. GAUGE FUNCTION
 # ============================================================
 
 def gauge(title, value, color):
@@ -308,7 +327,7 @@ def gauge(title, value, color):
     return fig
 
 # ============================================================
-# GAUGE VALUES
+# 11. GAUGE VALUES
 # ============================================================
 
 sales_score = min(total_sales / 1000, 100)
@@ -346,7 +365,7 @@ g4.plotly_chart(
 )
 
 # ============================================================
-# BAR CHART - CITY SALES
+# 12. BAR CHART - CITY SALES
 # ============================================================
 
 st.subheader("City-wise Sales")
@@ -378,7 +397,7 @@ st.plotly_chart(
 )
 
 # ============================================================
-# LINE CHART - MONTHLY SALES
+# 13. LINE CHART - MONTHLY SALES
 # ============================================================
 
 st.subheader("Monthly Sales Trend")
@@ -419,13 +438,15 @@ st.plotly_chart(
 )
 
 # ============================================================
-# STACKED BAR - PRODUCT SALES BY MONTH
+# 14. STACKED BAR - PRODUCT SALES BY MONTH
 # ============================================================
 
 st.subheader("Product Sales by Month")
 
 prod_month = (
-    filtered.groupby(["month", "Product line"])["Total"]
+    filtered.groupby(
+        ["month", "Product line"]
+    )["Total"]
     .sum()
     .reset_index()
 )
@@ -460,7 +481,7 @@ st.plotly_chart(
 )
 
 # ============================================================
-# PIE CHART - GENDER-WISE SALES
+# 15. PIE CHART - GENDER-WISE SALES
 # ============================================================
 
 st.subheader("Gender-wise Sales")
@@ -483,7 +504,7 @@ st.plotly_chart(
 )
 
 # ============================================================
-# DATA TABLE
+# 16. DATA TABLE
 # ============================================================
 
 st.subheader("Sales Data Table")
@@ -494,7 +515,7 @@ st.dataframe(
 )
 
 # ============================================================
-# DOWNLOAD OPTION
+# 17. DOWNLOAD OPTION
 # ============================================================
 
 st.download_button(
